@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dedicated Anomaly Command Center. View and analyze detailed ad campaign contractions and tracking regressions.">
+    <title>PubAdHub - Dedicated Anomaly Command Center</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        /* Extra styles specifically for making anomalies page BIG and highly readable */
+        .anomalies-workspace {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            width: 100%;
+        }
+        
+        .anomaly-grid-detailed {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            width: 100%;
+        }
+        
+        .anomaly-card-large {
+            display: grid;
+            grid-template-columns: 240px 1fr 2fr;
+            gap: 24px;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition-fast);
+            background: rgba(30, 41, 59, 0.2);
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+        
+        .anomaly-card-large:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+            background: rgba(30, 41, 59, 0.35);
+        }
+        
+        /* Left Column of Card: Meta & Title */
+        .card-col-meta {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            padding-right: 16px;
+        }
+        
+        .card-severity-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            width: fit-content;
+            margin-bottom: 12px;
+        }
+        
+        .card-severity-badge.high {
+            background: rgba(244, 63, 94, 0.15);
+            color: var(--color-danger);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            box-shadow: 0 0 8px rgba(244, 63, 94, 0.2);
+        }
+        .card-severity-badge.medium {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.2);
+        }
+        .card-severity-badge.low {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--color-primary);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.2);
+        }
+        
+        .card-title-brand {
+            font-family: var(--font-heading);
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        
+        .card-title-pub {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+        
+        .card-title-metric {
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 8px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            width: fit-content;
+        }
+
+        /* Middle Column of Card: Comparison Metrics */
+        .card-col-metrics {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            padding-right: 16px;
+        }
+        
+        .metric-comparison-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .metric-comparison-value {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .metric-change-giant {
+            font-family: var(--font-heading);
+            font-size: 28px;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+        
+        .metric-change-giant.drop { color: var(--color-danger); }
+        .metric-change-giant.spike { color: var(--color-success); }
+        
+        /* Right Column of Card: Narrative & Action */
+        .card-col-explanation {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        
+        .card-narrative-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background: rgba(15, 23, 42, 0.3);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            flex-grow: 1;
+        }
+        
+        .card-action-bar {
+            display: flex;
+            justify-content: flex-end;
+        }
+        
+        .card-action-bar button {
+            font-size: 12px;
+            padding: 8px 16px;
+        }
+        
+        /* Decorative border colors based on severity */
+        .anomaly-card-large.sev-high {
+            border-left: 5px solid var(--color-danger);
+        }
+        .anomaly-card-large.sev-medium {
+            border-left: 5px solid var(--color-warning);
+        }
+        .anomaly-card-large.sev-low {
+            border-left: 5px solid var(--color-primary);
+        }
+
+        /* Large Screen Media Query */
+        @media (max-width: 900px) {
+            .anomaly-card-large {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            .card-col-meta, .card-col-metrics {
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                padding-right: 0;
+                padding-bottom: 16px;
+            }
+        }
+        
+        /* Stats Dashboard Row */
+        .anomalies-stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+        
+        .stat-box {
+            padding: 20px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .stat-box-info h4 {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        
+        .stat-box-info .value {
+            font-family: var(--font-heading);
+            font-size: 24px;
+            font-weight: 700;
+        }
+        
+        .stat-box-icon {
+            font-size: 24px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+        }
+        
+        .stat-box-icon.red { background: rgba(244, 63, 94, 0.15); color: var(--color-danger); }
+        .stat-box-icon.yellow { background: rgba(245, 158, 11, 0.15); color: var(--color-warning); }
+        .stat-box-icon.blue { background: rgba(59, 130, 246, 0.15); color: var(--color-primary); }
+        .stat-box-icon.grey { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    </style>
+</head>
+<body class="dark-mode">
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">
+                    <span class="logo-icon">▲</span>
+                    <h1>PubAdHub</h1>
+                </div>
+                <p class="brand-subtitle">Anomaly Analyzer & AI Explainer</p>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <a href="index.html#overview" class="menu-item" id="nav-overview">
+                    <span class="menu-icon">📊</span> Overview Dashboard
+                </a>
+                <a href="anomalies.html" class="menu-item active" id="nav-anomalies">
+                    <span class="menu-icon">⚠️</span> Anomalies Monitor
+                    <span class="badge" id="anomaly-badge">0</span>
+                </a>
+                <a href="index.html#explorer" class="menu-item" id="nav-explorer">
+                    <span class="menu-icon">🔍</span> Pivot Drill-Down
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="ai-status">
+                    <span class="status-indicator online"></span>
+                    <span id="ai-provider-text">Gemini AI: Active</span>
+                </div>
+                <p class="footer-copy">&copy; 2026 PubAdHub Ltd.</p>
+            </div>
+        </aside>
+        
+        <!-- Main Panel -->
+        <main class="app-main">
+            <header class="app-header">
+                <div class="header-title">
+                    <h2>Anomaly Command Center</h2>
+                    <div class="date-selector-wrapper">
+                        Showing detected regressions for 
+                        <select id="date-select" class="date-dropdown">
+                            <option value="">No data available</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <a href="index.html" class="btn btn-secondary">
+                        <span>📊</span> Back to Dashboard
+                    </a>
+                </div>
+            </header>
+            
+            <div class="anomalies-workspace">
+                
+                <!-- Stats Row -->
+                <section class="anomalies-stats-row">
+                    <div class="stat-box glass">
+                        <div class="stat-box-info">
+                            <h4>Total Anomalies</h4>
+                            <div class="value" id="stats-total">0</div>
+                        </div>
+                        <div class="stat-box-icon grey">⚠️</div>
+                    </div>
+                    
+                    <div class="stat-box glass">
+                        <div class="stat-box-info">
+                            <h4>Critical Severity</h4>
+                            <div class="value" id="stats-high">0</div>
+                        </div>
+                        <div class="stat-box-icon red">🚨</div>
+                    </div>
+                    
+                    <div class="stat-box glass">
+                        <div class="stat-box-info">
+                            <h4>Medium Severity</h4>
+                            <div class="value" id="stats-medium">0</div>
+                        </div>
+                        <div class="stat-box-icon yellow">⚡</div>
+                    </div>
+                    
+                    <div class="stat-box glass">
+                        <div class="stat-box-info">
+                            <h4>Low Severity</h4>
+                            <div class="value" id="stats-low">0</div>
+                        </div>
+                        <div class="stat-box-icon blue">🔍</div>
+                    </div>
+                </section>
+                
+                <!-- Anomaly Card List -->
+                <section class="anomaly-grid-detailed" id="anomalies-detailed-list">
+                    <div class="empty-state">
+                        <span class="empty-icon">🎉</span>
+                        <p>No anomalies detected for this date.</p>
+                    </div>
+                </section>
+                
+            </div>
+        </main>
+        
+    </div>
+    
+    <script src="anomalies_app.js"></script>
+</body>
+</html>

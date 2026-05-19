@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Daily AdTech Campaign Anomaly Analyzer with AI Explainer. Automatically ingest, monitor, and diagnose campaign performance issues.">
+    <title>PubAdHub - Daily AdTech Anomaly Analyzer & AI Explainer</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-mode">
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">
+                    <span class="logo-icon">▲</span>
+                    <h1>PubAdHub</h1>
+                </div>
+                <p class="brand-subtitle">Anomaly Analyzer & AI Explainer</p>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <a href="#overview" class="menu-item active" id="nav-overview">
+                    <span class="menu-icon">📊</span> Overview Dashboard
+                </a>
+                <a href="anomalies.html" class="menu-item" id="nav-anomalies">
+                    <span class="menu-icon">⚠️</span> Anomalies Monitor
+                    <span class="badge" id="anomaly-badge">0</span>
+                </a>
+                <a href="#explorer" class="menu-item" id="nav-explorer">
+                    <span class="menu-icon">🔍</span> Pivot Drill-Down
+                </a>
+            </nav>
+            
+            <!-- Sync Publisher Widget -->
+            <div class="sync-section">
+                <h3>Sync Live Network Data</h3>
+                <p class="sync-desc">Fetch last 7 days of publisher data from admin.pubadhub.com.</p>
+                <div class="sync-input-group">
+                    <input type="text" id="sync-publisher-input" placeholder="e.g. Cartlinks" class="sync-input">
+                    <button class="btn btn-primary btn-block" id="sync-run-btn">Run Scraper Sync</button>
+                </div>
+                <div id="sync-status-box" class="sync-status hidden">
+                    <span class="sync-status-spinner">🔄</span>
+                    <span id="sync-status-text">Syncing...</span>
+                </div>
+            </div>
+            
+            <!-- Ingestion Widget -->
+            <div class="upload-section">
+                <h3>Ingest Campaign CSV</h3>
+                <p class="upload-desc">Upload a daily report CSV to start analysis.</p>
+                <div class="file-dropzone" id="csv-dropzone">
+                    <label for="csv-file-input" class="dropzone-label">
+                        <span class="dropzone-icon">📥</span>
+                        <span class="dropzone-text">Click or Drag CSV here</span>
+                    </label>
+                    <input type="file" id="csv-file-input" accept=".csv" class="hidden-input">
+                </div>
+                <div id="upload-status" class="upload-status hidden"></div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="ai-status">
+                    <span class="status-indicator online"></span>
+                    <span id="ai-provider-text">Gemini AI: Local Mock</span>
+                </div>
+                <p class="footer-copy">&copy; 2026 PubAdHub Ltd.</p>
+            </div>
+        </aside>
+        
+        <!-- Main Dashboard View -->
+        <main class="app-main">
+            
+            <!-- App Header -->
+            <header class="app-header">
+                <div class="header-title">
+                    <h2 id="view-title">Dashboard Overview</h2>
+                    <p class="date-selector-wrapper">
+                        Showing metrics for 
+                        <select id="date-select" class="date-dropdown">
+                            <option value="">No data available</option>
+                        </select>
+                    </p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary btn-icon" id="quick-upload-btn">
+                        <span>📤</span> Upload CSV
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Overall Metrics Cards Row -->
+            <section class="metrics-cards-grid" id="kpi-cards">
+                <div class="metric-card glass">
+                    <div class="metric-header">
+                        <span class="metric-title">Publisher Revenue</span>
+                        <span class="metric-icon green">💵</span>
+                    </div>
+                    <div class="metric-value" id="kpi-revenue">$0.00</div>
+                    <div class="metric-trend" id="kpi-revenue-trend">
+                        <span class="trend-icon">--</span>
+                        <span class="trend-val">0.0% vs yesterday</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card glass">
+                    <div class="metric-header">
+                        <span class="metric-title">Advertiser Cost (Spend)</span>
+                        <span class="metric-icon blue">💳</span>
+                    </div>
+                    <div class="metric-value" id="kpi-spend">$0.00</div>
+                    <div class="metric-trend" id="kpi-spend-trend">
+                        <span class="trend-icon">--</span>
+                        <span class="trend-val">0.0% vs yesterday</span>
+                    </div>
+                </div>
+
+                <div class="metric-card glass">
+                    <div class="metric-header">
+                        <span class="metric-title">Profit / Margin</span>
+                        <span class="metric-icon purple">📈</span>
+                    </div>
+                    <div class="metric-value" id="kpi-profit">$0.00</div>
+                    <div class="metric-trend" id="kpi-profit-trend">
+                        <span class="trend-icon">--</span>
+                        <span class="trend-val">0.0% vs yesterday</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card glass">
+                    <div class="metric-header">
+                        <span class="metric-title">Total Conversions</span>
+                        <span class="metric-icon orange">🎯</span>
+                    </div>
+                    <div class="metric-value" id="kpi-conversions">0</div>
+                    <div class="metric-trend" id="kpi-conversions-trend">
+                        <span class="trend-icon">--</span>
+                        <span class="trend-val">0.0% vs yesterday</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card glass">
+                    <div class="metric-header">
+                        <span class="metric-title">Avg. Conversion Rate</span>
+                        <span class="metric-icon teal">🔄</span>
+                    </div>
+                    <div class="metric-value" id="kpi-cr">0.00%</div>
+                    <div class="metric-sub" id="kpi-ctr">Avg. CTR: 0.00%</div>
+                </div>
+            </section>
+            
+            <!-- Dashboard Main Content Grid -->
+            <div class="dashboard-grid">
+                
+                <!-- 7-Day Brand Momentum Section -->
+                <div class="dashboard-section glass section-momentum" id="momentum-section">
+                    <div class="section-header">
+                        <div class="explorer-title-group">
+                            <h3>7-Day Brand Momentum (Momentum Trend)</h3>
+                            <p>Top profit gainers and losers compared to their 6-day baseline average daily profit. Click a brand to filter it in Pivot Explorer.</p>
+                        </div>
+                    </div>
+                    <div class="momentum-grids">
+                        <div class="momentum-card gainers-card">
+                            <h4 class="card-title text-success">▲ Top 10 Gainers</h4>
+                            <div class="table-responsive">
+                                <table class="momentum-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Brand</th>
+                                            <th class="text-right">Today Profit</th>
+                                            <th class="text-right">Baseline Avg</th>
+                                            <th class="text-right">Change ($)</th>
+                                            <th class="text-right">Change (%)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="momentum-gainers-body">
+                                        <tr><td colspan="5" class="text-center text-muted">No momentum data available.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="momentum-card losers-card">
+                            <h4 class="card-title text-danger">▼ Top 10 Losers</h4>
+                            <div class="table-responsive">
+                                <table class="momentum-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Brand</th>
+                                            <th class="text-right">Today Profit</th>
+                                            <th class="text-right">Baseline Avg</th>
+                                            <th class="text-right">Change ($)</th>
+                                            <th class="text-right">Change (%)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="momentum-losers-body">
+                                        <tr><td colspan="5" class="text-center text-muted">No momentum data available.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Performance Charts Section -->
+                <div class="dashboard-section glass section-charts">
+                    <div class="section-header">
+                        <h3>Performance trends</h3>
+                        <div class="chart-controls">
+                            <button class="btn-sm active" id="chart-btn-revenue">Revenue</button>
+                            <button class="btn-sm" id="chart-btn-conversions">Conversions</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="performance-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Interactive Pivot Table Explorer -->
+                <div class="dashboard-section glass section-explorer" id="explorer-section">
+                    <div class="section-header explorer-controls-header">
+                        <div class="explorer-title-group">
+                            <h3>Pivot Drill-Down Explorer</h3>
+                            <p>Aggregate campaign metrics by selecting dimensions and filters dynamically.</p>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" id="reset-drill-btn">Reset Filters</button>
+                    </div>
+                    
+                    <!-- Breadcrumbs -->
+                    <div class="explorer-breadcrumbs" id="drill-breadcrumbs">
+                        <span class="breadcrumb-item root">All Traffic</span>
+                    </div>
+                    
+                    <!-- Group By Dimension Buttons -->
+                    <div class="dimension-selector">
+                        <span class="selector-label">Group By:</span>
+                        <div class="btn-group">
+                            <button class="btn btn-group-item active" data-dimension="publisher">Publisher</button>
+                            <button class="btn btn-group-item" data-dimension="brand">Brand</button>
+                            <button class="btn btn-group-item" data-dimension="platform">Platform</button>
+                            <button class="btn btn-group-item" data-dimension="country">Country</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Explorer Table -->
+                    <div class="table-responsive">
+                        <table class="explorer-table" id="drill-table">
+                            <thead>
+                                <tr>
+                                    <th id="th-group-name">Publisher</th>
+                                    <th>Impressions</th>
+                                    <th>Clicks</th>
+                                    <th>CTR</th>
+                                    <th>Conversions</th>
+                                    <th>Conv. Rate</th>
+                                    <th>Spend</th>
+                                    <th>Revenue</th>
+                                    <th>Profit</th>
+                                    <th>ROI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="drill-table-body">
+                                <tr>
+                                    <td colspan="10" class="text-center">Loading campaign data...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+            </div>
+            
+        </main>
+        
+    </div>
+    
+    <!-- Modal for file upload -->
+    <div class="modal hidden" id="upload-modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3>Upload Campaign Performance CSV</h3>
+                <button class="close-btn" id="close-modal-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Select an ad performance CSV export. The file must include columns: <code>Date, Publisher, Brand, Platform, Country, Impressions, Clicks, Conversions, Spend, Revenue</code>.</p>
+                <div class="file-dropzone modal-dropzone" id="modal-csv-dropzone">
+                    <span class="dropzone-icon">📥</span>
+                    <p>Click or drag your campaign CSV file here</p>
+                    <span class="file-selected-name" id="selected-file-name"></span>
+                    <input type="file" id="modal-csv-file-input" accept=".csv" class="hidden-input">
+                </div>
+                <div id="modal-upload-status" class="upload-status hidden"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="modal-submit-btn" disabled>Ingest & Run AI Explainer</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Javascript -->
+    <script src="app.js"></script>
+</body>
+</html>
